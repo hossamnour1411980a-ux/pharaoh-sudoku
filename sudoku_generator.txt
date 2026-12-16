@@ -1,0 +1,127 @@
+class_name SudokuGenerator
+extends RefCounted
+
+# توليد لغز سودوكو كامل وحلّه الصحيح حسب مستوى الصعوبة
+static func generate_puzzle(difficulty: String) -> Dictionary:
+	var solution: Array[int] = []
+	solution.resize(81)
+	solution.fill(0)
+	
+	# 1. ملء المربعات القطرية الثلاثة (0، 4، 8) عشوائياً لأنها مستقلة رياضياً
+	for box in [0, 4, 8]:
+		
+		_fill_box(solution, box)
+	
+	# 2. حل باقي الشبكة بالكامل باستخدام التتبع العكسي السريع
+	_solve_board(solution)
+	
+	# 3. نسخ الحل وإزالة خلايا حسب مستوى الصعوبة
+	var puzzle: Array[int] = solution.duplicate()
+	var cells_to_remove: int = 34 # Easy
+	match difficulty:
+		"Medium":
+			cells_to_remove = 43
+		"Hard":
+			cells_to_remove = 51
+		"Expert":
+			cells_to_remove = 57
+	
+	var indices: Array[int] = []
+	for i in range(81):
+		indices.append(i)
+	indices.shuffle()
+	
+	var removed: int = 0
+	for idx in indices:
+		if removed >= cells_to_remove:
+			break
+		var backup: int = puzzle[idx]
+		puzzle[idx] = 0
+		# التحقق من أن اللغز ما زال يملك حلاً وحيداً
+		if _count_solutions(puzzle.duplicate(), 2) == 1:
+			removed += 1
+		else:
+			puzzle[idx] = backup
+			
+	return {
+		"puzzle": puzzle,
+		"solution": solution
+	}
+
+static func _fill_box(board: Array[int], box_idx: int) -> void:
+	var nums: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+	nums.shuffle()
+	var start_row: int = (box_idx / 3) * 3
+	var start_col: int = (box_idx % 3) * 3
+	var k: int = 0
+	for r in range(3):
+		for c in range(3):
+			board[(start_row + r) * 9 + (start_col + c)] = nums[k]
+			k += 1
+
+static func _solve_board(board: Array[int]) -> bool:
+	var empty_idx: int = board.find(0)
+	if empty_idx == -1:
+		return true
+	
+	var row: int = empty_idx / 9
+	var col: int = empty_idx % 9
+	var nums: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+	nums.shuffle()
+	
+	for num in nums:
+		if is_safe(board, row, col, num):
+			board[empty_idx] = num
+			if _solve_board(board):
+				return true
+			board[empty_idx] = 0
+	return false
+
+static func _count_solutions(board: Array[int], limit: int) -> int:
+	var empty_idx: int = board.find(0)
+	if empty_idx == -1:
+		return 1
+	
+	var row: int = empty_idx / 9
+	var col: int = empty_idx % 9
+	var count: int = 0
+	
+	for num in range(1, 10):
+		if is_safe(board, row, col, num):
+			board[empty_idx] = num
+			count += _count_solutions(board, limit)
+			board[empty_idx] = 0
+			if count >= limit:
+				return count
+	return count
+
+static func is_safe(board: Array[int], row: int, col: int, num: int) -> bool:
+	# فحص الصف والعمود
+	for i in range(9):
+		if board[row * 9 + i] == num:
+			return false
+		if board[i * 9 + col] == num:
+			return false
+	# فحص المربع 3x3
+	var start_row: int = (row / 3) * 3
+	var start_col: int = (col / 3) * 3
+	for r in range(3):
+		for c in range(3):
+			if board[(start_row + r) * 9 + (start_col + c)] == num:
+				return false
+	return true
+
+# التحقق الرياضي الشامل من صحة الشبكة الـ 81 قبل احتساب الفوز
+static func validate_full_board(board: Array[int]) -> bool:
+	if board.size() != 81 or board.has(0):
+		return false
+	for idx in range(81):
+		var val: int = board[idx]
+		if val < 1 or val > 9:
+			return false
+		board[idx] = 0
+		var ok: bool = is_safe(board, idx / 9, idx % 9, val)
+		board[idx] = val
+		if not ok:
+			return false
+	return true

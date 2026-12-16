@@ -1,0 +1,908 @@
+extends Control
+
+const SAVE_PATH: String = "user://pharaoh_save.dat"
+const BANK_PATH: String = "user://puzzle_bank.dat"
+const ENCRYPT_KEY: String = "PharaohSudoku_LargePrint_2026_SecureKey"
+const CELL_SCENE: PackedScene = preload("res://cell.tscn")
+const BANK_TARGET: int = 3
+
+enum ThemeMode { DAYLIGHT, PHARAOH_PAPYRUS, DARK }
+
+const THEMES: Dictionary = {
+	ThemeMode.DAYLIGHT: {
+		"bg": Color("#EFF2F5"), "cell": Color("#EFF2F5"), "sel": Color("#A3D2DC"),
+		"rel": Color("#E2E7EC"), "same": Color("#B5DCE3"), "given": Color("#1E293B"),
+		"user": Color("#1D4ED8"), "err": Color("#DC2626"), "note": Color("#64748B"),
+		"note_hi": Color("#FFFFFF"), "badge": Color("#1D4ED8"), "thin": Color("#CBD5E1"),
+		"thick": Color("#1E293B"), "multi": Color("#0284C7"), "flash": Color("#FCA5A5"), "pill": Color("#E2E8F0")
+	},
+	ThemeMode.PHARAOH_PAPYRUS: {
+		"bg": Color("#F4ECD8"), "cell": Color("#F4ECD8"), "sel": Color("#F6BD60"),
+		"rel": Color("#E8DEC5"), "same": Color("#FFD166"), "given": Color("#1E1B18"),
+		"user": Color("#0B5394"), "err": Color("#B80000"), "note": Color("#6E6353"),
+		"note_hi": Color("#FFFFFF"), "badge": Color("#0B5394"), "thin": Color("#C2B398"),
+		"thick": Color("#3D3122"), "multi": Color("#B45309"), "flash": Color("#FCA5A5"), "pill": Color("#E6D9BE")
+	},
+	ThemeMode.DARK: {
+		"bg": Color("#121212"), "cell": Color("#161616"), "sel": Color("#0E7490"),
+		"rel": Color("#242424"), "same": Color("#155E75"), "given": Color("#F8FAFC"),
+		"user": Color("#60A5FA"), "err": Color("#F87171"), "note": Color("#94A3B8"),
+		"note_hi": Color("#0F172A"), "badge": Color("#38BDF8"), "thin": Color("#334155"),
+		"thick": Color("#CBD5E1"), "multi": Color("#38BDF8"), "flash": Color("#7F1D1D"), "pill": Color("#1E293B")
+	}
+}
+
+const LANG_DATA: Dictionary = {
+	"ar": {
+		"mistakes": "أخطاء: %s", "score": "النقاط: %d", "act": "الرقم النشط: %d  |  المتبقي: %d من 9", "no_act": "الرقم النشط: اختر رقماً من الشبكة أو اللوحة",
+		"Easy": "سهل", "Medium": "متوسط", "Hard": "صعب", "Expert": "خبير", "Daily": "تحدي اليوم",
+		"undo": "تراجع", "erase": "مسح", "notes": "ملاحظات", "hint": "تلميح (%d)",
+		"auto_f": "احتمالات (%d)", "auto_a": "احتمالات (+1)", "clean_f": "تصفية (%d)", "clean_a": "تصفية (+1)",
+		"settings": "الإعدادات", "theme_0": "المظهر: نهاري", "theme_1": "المظهر: بردي فرعوني", "theme_2": "المظهر: ليلي",
+		"sound_1": "الصوت: مفعّل", "sound_0": "الصوت: صامت", "lang_btn": "اللغة: العربية",
+		"err_0": "حد الأخطاء: تلقائي (5/3)", "err_1": "حد الأخطاء: 3", "err_2": "حد الأخطاء: 5", "err_3": "حد الأخطاء: مفتوح (∞)",
+		"new_game": "لعبة جديدة", "restart": "إعادة اللغز الحالي", "save_exit": "حفظ وخروج", "close": "متابعة اللعب",
+		"win": "أحسنت! اكتمل اللغز", "lose": "انتهت المحاولات", "stats": "الوقت: %s | النقاط: %d | الأخطاء: %s",
+		"exp_bonus": "\nمكافأة الخبير: حصلت على +1 تلميح إضافي!",
+		"extra": "فرصة إضافية (+1 محاولة)", "hint_msg": "التلميح: ضع الرقم %d في الصف %d العمود %d.",
+		"clean_msg": "تمت التصفية الذكية: إزالة %d ملاحظة مستحيلة.", "clean_ok": "الشبكة نظيفة تماماً بالفعل!"
+	},
+	"en": {
+		"mistakes": "Mistakes: %s", "score": "Score: %d", "act": "Active Number: %d  |  Remaining: %d of 9", "no_act": "Active Number: Tap any number to track",
+		"Easy": "Easy", "Medium": "Medium", "Hard": "Hard", "Expert": "Expert", "Daily": "Daily",
+		"undo": "Undo", "erase": "Erase", "notes": "Notes", "hint": "Hint (%d)",
+		"auto_f": "Auto (%d)", "auto_a": "Auto (+1)", "clean_f": "Clean (%d)", "clean_a": "Clean (+1)",
+		"settings": "Settings", "theme_0": "Theme: Daylight", "theme_1": "Theme: Pharaoh Papyrus", "theme_2": "Theme: Dark",
+		"sound_1": "Sound: On", "sound_0": "Sound: Off", "lang_btn": "Language: English",
+		"err_0": "Mistake Limit: Auto (5/3)", "err_1": "Mistake Limit: 3", "err_2": "Mistake Limit: 5", "err_3": "Mistake Limit: Unlimited (∞)",
+		"new_game": "New Game", "restart": "Restart Current Puzzle", "save_exit": "Save & Exit", "close": "Resume Game",
+		"win": "Level Complete!", "lose": "Out of Attempts", "stats": "Time: %s | Score: %d | Mistakes: %s",
+		"exp_bonus": "\nExpert Bonus: +1 Extra Hint Earned!",
+		"extra": "Extra Chance (+1 Try)", "hint_msg": "Hint: Place %d at Row %d, Column %d.",
+		"clean_msg": "Smart Clean: Removed %d impossible notes.", "clean_ok": "Grid notes are already clean!"
+	}
+}
+
+@onready var background: ColorRect = $Background
+@onready var safe_margin: MarginContainer = $SafeMargin
+@onready var main_layout: VBoxContainer = $SafeMargin/MainLayout
+@onready var mistakes_label: Label = $SafeMargin/MainLayout/TopBar/MistakesLabel
+@onready var btn_font_down: Button = $SafeMargin/MainLayout/TopBar/BtnFontDown
+@onready var btn_font_up: Button = $SafeMargin/MainLayout/TopBar/BtnFontUp
+@onready var btn_settings: Button = $SafeMargin/MainLayout/TopBar/BtnSettings
+@onready var difficulty_label: Label = $SafeMargin/MainLayout/InfoBar/DifficultyLabel
+@onready var timer_label: Label = $SafeMargin/MainLayout/InfoBar/TimerLabel
+@onready var tools_bar: HBoxContainer = $SafeMargin/MainLayout/ToolsBar
+@onready var btn_undo: Button = $SafeMargin/MainLayout/ToolsBar/BtnUndo
+@onready var btn_erase: Button = $SafeMargin/MainLayout/ToolsBar/BtnErase
+@onready var btn_notes: Button = $SafeMargin/MainLayout/ToolsBar/BtnNotes
+@onready var btn_hint: Button = $SafeMargin/MainLayout/ToolsBar/BtnHint
+@onready var num_pad: HBoxContainer = $SafeMargin/MainLayout/NumPad
+@onready var settings_popup: ColorRect = $SettingsPopup
+@onready var settings_list: VBoxContainer = $SettingsPopup/SettingsBox/MarginContainer/SettingsList
+@onready var settings_title: Label = $SettingsPopup/SettingsBox/MarginContainer/SettingsList/SettingsTitle
+@onready var btn_theme: Button = $SettingsPopup/SettingsBox/MarginContainer/SettingsList/BtnTheme
+@onready var btn_sound: Button = $SettingsPopup/SettingsBox/MarginContainer/SettingsList/BtnSound
+@onready var btn_language: Button = $SettingsPopup/SettingsBox/MarginContainer/SettingsList/BtnLanguage
+@onready var btn_new_game: Button = $SettingsPopup/SettingsBox/MarginContainer/SettingsList/BtnNewGame
+@onready var btn_close_settings: Button = $SettingsPopup/SettingsBox/MarginContainer/SettingsList/BtnCloseSettings
+@onready var end_game_popup: ColorRect = $EndGamePopup
+@onready var end_game_list: VBoxContainer = $EndGamePopup/EndGameBox/MarginContainer/EndGameList
+@onready var end_game_title: Label = $EndGamePopup/EndGameBox/MarginContainer/EndGameList/EndGameTitle
+@onready var end_game_stats: Label = $EndGamePopup/EndGameBox/MarginContainer/EndGameList/EndGameStats
+@onready var btn_diff_easy: Button = $EndGamePopup/EndGameBox/MarginContainer/EndGameList/BtnDiffEasy
+@onready var btn_diff_medium: Button = $EndGamePopup/EndGameBox/MarginContainer/EndGameList/BtnDiffMedium
+@onready var btn_diff_hard: Button = $EndGamePopup/EndGameBox/MarginContainer/EndGameList/BtnDiffHard
+@onready var btn_diff_expert: Button = $EndGamePopup/EndGameBox/MarginContainer/EndGameList/BtnDiffExpert
+
+var sudoku_grid: GridContainer
+var grid_overlay: Control
+var active_num_label: Label
+var score_label: Label
+var btn_auto_notes: Button
+var btn_clean_notes: Button
+var btn_mistake_limit: Button
+var btn_restart_puzzle: Button
+var btn_save_exit: Button
+var btn_extra_chance: Button
+var num_buttons: Array[Button] = []
+var num_rem_labels: Array[Label] = []
+var cells: Array[PanelContainer] = []
+var cell_note_labels: Array = []
+
+var shared_badge_sb: StyleBoxFlat = StyleBoxFlat.new()
+var shared_pill_sb: StyleBoxFlat = StyleBoxFlat.new()
+
+var current_theme: int = ThemeMode.DAYLIGHT
+var current_lang: String = "ar"
+var sound_enabled: bool = true
+var font_scale_offset: int = 0
+var mistake_limit_mode: int = 0
+var current_difficulty: String = "Easy"
+var initial_puzzle: Array[int] = []
+var solution_board: Array[int] = []
+var current_board: Array[int] = []
+var selected_cell: int = -1
+var multi_selected: Array[int] = []
+var flash_cells: Dictionary = {}
+var highlighted_number: int = 0
+var locked_number: int = 0
+var status_msg: String = ""
+var status_timer: float = 0.0
+var last_num_idx: int = 0
+var last_num_time: float = 0.0
+var last_cell_idx: int = -1
+var last_cell_time: float = 0.0
+var is_dragging: bool = false
+var drag_moved: bool = false
+var notes_mode: bool = false
+var mistakes: int = 0
+var score: int = 0
+var elapsed_time: float = 0.0
+var is_game_active: bool = false
+var is_paused: bool = false
+var is_auto_completing: bool = false
+var hints_remaining: int = 3
+var bonus_hints: int = 0
+var free_auto_notes: int = 3
+var free_clean_notes: int = 3
+var undo_stack: Array[Dictionary] = []
+var puzzle_bank: Dictionary = {"Easy": [], "Medium": [], "Hard": [], "Expert": []}
+var bank_queue: Array[String] = []
+var bank_cooldown: float = 2.0
+var save_dirty: bool = false
+var save_timer: float = 0.0
+
+func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+	var sys_f: SystemFont = SystemFont.new()
+	sys_f.font_names = PackedStringArray(["Tahoma", "Arial", "Sans-Serif"])
+	if get_theme_default_font() is FontFile:
+		get_theme_default_font().fallbacks = [sys_f]
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	var win: Vector2i = DisplayServer.window_get_size()
+	if win.y > 0 and safe.position.y > 0:
+		safe_margin.add_theme_constant_override("margin_top", max(20, int(float(safe.position.y) * (1920.0 / float(win.y))) + 10))
+	shared_badge_sb.set_corner_radius_all(5)
+	shared_pill_sb.set_corner_radius_all(12)
+	_setup_ui()
+	_load_bank()
+	if not _load_state():
+		start_new_game("Easy")
+	else:
+		_refresh_all()
+		_stabilize_layout()
+	_refill_bank()
+
+func _setup_ui() -> void:
+	sudoku_grid = find_child("SudokuGrid", true, false) as GridContainer
+	sudoku_grid.add_theme_constant_override("h_separation", 0)
+	sudoku_grid.add_theme_constant_override("v_separation", 0)
+	sudoku_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sudoku_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var grid_holder: Control = sudoku_grid.get_parent() as Control
+	while grid_holder != null and grid_holder.get_parent() != main_layout:
+		grid_holder = grid_holder.get_parent() as Control
+	if grid_holder != null:
+		grid_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		grid_holder.clip_contents = true
+	score_label = Label.new()
+	score_label.add_theme_font_size_override("font_size", 28)
+	$SafeMargin/MainLayout/InfoBar.add_child(score_label)
+	$SafeMargin/MainLayout/InfoBar.move_child(score_label, 2)
+	active_num_label = Label.new()
+	active_num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	active_num_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	active_num_label.custom_minimum_size = Vector2(0, 46)
+	active_num_label.clip_text = true
+	active_num_label.add_theme_font_size_override("font_size", 24)
+	active_num_label.add_theme_stylebox_override("normal", shared_pill_sb)
+	main_layout.add_child(active_num_label)
+	if grid_holder != null:
+		main_layout.move_child(active_num_label, grid_holder.get_index())
+	btn_auto_notes = btn_notes.duplicate() as Button
+	tools_bar.add_child(btn_auto_notes)
+	btn_clean_notes = btn_notes.duplicate() as Button
+	tools_bar.add_child(btn_clean_notes)
+	btn_mistake_limit = _clone_btn(btn_sound, settings_list, btn_new_game.get_index())
+	btn_restart_puzzle = _clone_btn(btn_new_game, settings_list, btn_close_settings.get_index())
+	btn_save_exit = _clone_btn(btn_close_settings, settings_list, btn_close_settings.get_index())
+	btn_extra_chance = _clone_btn(btn_diff_easy, end_game_list, btn_diff_easy.get_index())
+	num_pad.custom_minimum_size = Vector2(0, 96)
+	var ref_sb: StyleBox = num_pad.get_node("BtnNum2").get_theme_stylebox("normal")
+	for i in range(1, 10):
+		var btn: Button = num_pad.get_node("BtnNum" + str(i)) as Button
+		btn.custom_minimum_size = Vector2(0, 92)
+		btn.focus_mode = Control.FOCUS_NONE
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var src_sb: StyleBox = btn.get_theme_stylebox(st)
+			if src_sb == null:
+				src_sb = ref_sb
+			if src_sb != null:
+				var dup_sb: StyleBox = src_sb.duplicate()
+				dup_sb.content_margin_top = 4
+				dup_sb.content_margin_bottom = 24
+				btn.add_theme_stylebox_override(st, dup_sb)
+		var lbl: Label = Label.new()
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		lbl.offset_bottom = -4
+		lbl.add_theme_font_size_override("font_size", 18)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(lbl)
+		num_buttons.append(btn)
+		num_rem_labels.append(lbl)
+		btn.pressed.connect(_on_num_pressed.bind(i))
+	for i in range(81):
+		var cell: PanelContainer = CELL_SCENE.instantiate() as PanelContainer
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size = Vector2.ZERO
+		cell.clip_contents = true
+		cell.cell_clicked.connect(_on_cell_clicked)
+		sudoku_grid.add_child(cell)
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.set_corner_radius_all(0)
+		sb.set_border_width_all(0)
+		sb.set_content_margin_all(0)
+		cell.add_theme_stylebox_override("panel", sb)
+		if cell.get("style_box") != null:
+			cell.style_box = sb
+		for node in cell.find_children("*", "Label", true, false):
+			if node.get_parent() == cell:
+				var main_lbl: Label = node as Label
+				main_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				main_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				main_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				break
+		var n_arr: Array[Label] = []
+		var ng: Node = cell.get_node_or_null("NotesGrid")
+		if ng:
+			for n in range(min(9, ng.get_child_count())):
+				n_arr.append(ng.get_child(n) as Label)
+		cells.append(cell)
+		cell_note_labels.append(n_arr)
+	grid_overlay = Control.new()
+	grid_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sudoku_grid.get_parent().add_child(grid_overlay)
+	grid_overlay.draw.connect(_draw_grid)
+	sudoku_grid.resized.connect(grid_overlay.queue_redraw)
+	btn_font_down.pressed.connect(func() -> void: font_scale_offset = clamp(font_scale_offset - 3, -6, 15); _apply_fonts(); _mark_dirty())
+	btn_font_up.pressed.connect(func() -> void: font_scale_offset = clamp(font_scale_offset + 3, -6, 15); _apply_fonts(); _mark_dirty())
+	btn_settings.pressed.connect(func() -> void: _refresh_all(); settings_popup.visible = true)
+	btn_close_settings.pressed.connect(func() -> void: _clean_screen_state(); settings_popup.visible = false; _refresh_all())
+	btn_theme.pressed.connect(func() -> void: current_theme = (current_theme + 1) % 3; _clean_screen_state(); _refresh_all(); _mark_dirty())
+	btn_sound.pressed.connect(func() -> void: sound_enabled = not sound_enabled; _refresh_all(); _mark_dirty())
+	btn_language.pressed.connect(func() -> void: current_lang = "en" if current_lang == "ar" else "ar"; _refresh_all(); _mark_dirty())
+	btn_mistake_limit.pressed.connect(func() -> void:
+		if not is_game_active:
+			mistake_limit_mode = (mistake_limit_mode + 1) % 4; _refresh_all(); _mark_dirty()
+	)
+	btn_new_game.pressed.connect(func() -> void: settings_popup.visible = false; end_game_title.text = _tr("new_game"); end_game_stats.text = _date_str(); btn_extra_chance.visible = false; end_game_popup.visible = true)
+	btn_restart_puzzle.pressed.connect(func() -> void: _load_board(initial_puzzle, solution_board); settings_popup.visible = false)
+	btn_save_exit.pressed.connect(func() -> void: _save_state(); get_tree().quit())
+	btn_undo.pressed.connect(_on_undo)
+	btn_erase.pressed.connect(_on_erase)
+	btn_notes.pressed.connect(_on_notes_btn)
+	btn_hint.pressed.connect(_on_hint)
+	btn_auto_notes.pressed.connect(_on_auto_notes)
+	btn_clean_notes.pressed.connect(_on_clean_notes)
+	btn_extra_chance.pressed.connect(_on_extra_chance)
+	btn_diff_easy.pressed.connect(start_new_game.bind("Easy"))
+	btn_diff_medium.pressed.connect(start_new_game.bind("Medium"))
+	btn_diff_hard.pressed.connect(start_new_game.bind("Hard"))
+	btn_diff_expert.pressed.connect(start_new_game.bind("Expert"))
+
+func _set_status(msg: String, duration: float = 3.2) -> void:
+	status_msg = msg
+	status_timer = duration
+	_refresh_numpad()
+
+func _clear_status() -> void:
+	if status_msg != "":
+		status_msg = ""
+		status_timer = 0.0
+
+func _clean_screen_state() -> void:
+	_clear_status()
+	flash_cells.clear()
+	multi_selected.clear()
+	var cleared_any: bool = false
+	for i in range(81):
+		if not cells[i].is_given and cells[i].is_error:
+			current_board[i] = 0
+			cells[i].clear_cell()
+			cleared_any = true
+	if cleared_any:
+		_mark_dirty()
+
+func _stabilize_layout() -> void:
+	if not is_inside_tree(): return
+	sudoku_grid.queue_sort()
+	grid_overlay.queue_redraw()
+	await get_tree().process_frame
+	if not is_inside_tree(): return
+	sudoku_grid.queue_sort()
+	grid_overlay.queue_redraw()
+
+func _clone_btn(src: Button, parent: Node, idx: int) -> Button:
+	var b: Button = src.duplicate() as Button
+	parent.add_child(b)
+	parent.move_child(b, idx)
+	return b
+
+func _draw_grid() -> void:
+	if cells.size() < 81: return
+	var t: Dictionary = THEMES[current_theme]
+	var ox: float = sudoku_grid.global_position.x - grid_overlay.global_position.x
+	var oy: float = sudoku_grid.global_position.y - grid_overlay.global_position.y
+	var w: float = sudoku_grid.size.x
+	var h: float = sudoku_grid.size.y
+	if w <= 10.0 or h <= 10.0: return
+	for i in range(1, 9):
+		var thick: bool = (i % 3 == 0)
+		var col: Color = t["thick"] if thick else t["thin"]
+		var px: float = 3.5 if thick else 1.5
+		grid_overlay.draw_line(Vector2(ox + w * float(i) / 9.0, oy), Vector2(ox + w * float(i) / 9.0, oy + h), col, px, true)
+		grid_overlay.draw_line(Vector2(ox, oy + h * float(i) / 9.0), Vector2(ox + w, oy + h * float(i) / 9.0), col, px, true)
+	grid_overlay.draw_rect(Rect2(Vector2(ox, oy), Vector2(w, h)), t["thick"], false, 4.0, true)
+	if multi_selected.size() > 1:
+		for idx in multi_selected:
+			grid_overlay.draw_rect(Rect2(cells[idx].global_position - grid_overlay.global_position + Vector2(2, 2), cells[idx].size - Vector2(4, 4)), t["multi"], false, 3.0, true)
+
+func _process(delta: float) -> void:
+	if is_game_active and not is_paused and not settings_popup.visible and not end_game_popup.visible:
+		elapsed_time += delta
+		timer_label.text = "%02d:%02d" % [int(elapsed_time / 60.0), int(elapsed_time) % 60]
+	if status_timer > 0.0:
+		status_timer -= delta
+		if status_timer <= 0.0:
+			_clear_status()
+			_refresh_numpad()
+	if save_dirty:
+		save_timer -= delta
+		if save_timer <= 0.0:
+			save_dirty = false
+			_save_state()
+	if not flash_cells.is_empty():
+		var exp: bool = false
+		for k in flash_cells.keys():
+			flash_cells[k] = float(flash_cells[k]) - delta
+			if float(flash_cells[k]) <= 0.0:
+				flash_cells.erase(k)
+				exp = true
+		if exp: _refresh_grid()
+	if (not is_game_active or settings_popup.visible or end_game_popup.visible) and not is_dragging and not bank_queue.is_empty():
+		bank_cooldown -= delta
+		if bank_cooldown <= 0.0:
+			bank_cooldown = 1.5
+			var d: String = bank_queue.pop_front()
+			if puzzle_bank.has(d):
+				puzzle_bank[d].append(SudokuGenerator.generate_puzzle(d))
+				_save_bank()
+
+func _mark_dirty() -> void:
+	save_dirty = true
+	save_timer = 0.8
+
+func _get_cell_at_pos(pos: Vector2) -> int:
+	var r: Rect2 = sudoku_grid.get_global_rect()
+	if not r.has_point(pos) or r.size.x <= 0.0 or r.size.y <= 0.0: return -1
+	return clamp(int(((pos.y - r.position.y) / r.size.y) * 9.0), 0, 8) * 9 + clamp(int(((pos.x - r.position.x) / r.size.x) * 9.0), 0, 8)
+
+func _input(event: InputEvent) -> void:
+	if not is_game_active or is_auto_completing or settings_popup.visible or end_game_popup.visible: return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var nk: int = (event.keycode - KEY_0) if (event.keycode >= KEY_1 and event.keycode <= KEY_9) else ((event.keycode - KEY_KP_0) if (event.keycode >= KEY_KP_1 and event.keycode <= KEY_KP_9) else 0)
+		if nk >= 1 and nk <= 9: _on_num_pressed(nk); get_viewport().set_input_as_handled(); return
+		elif event.keycode == KEY_BACKSPACE or event.keycode == KEY_DELETE: _on_erase(); get_viewport().set_input_as_handled(); return
+		elif event.keycode == KEY_N: _on_notes_btn(); get_viewport().set_input_as_handled(); return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			var idx: int = _get_cell_at_pos(event.position)
+			if idx != -1:
+				is_dragging = true; drag_moved = false; multi_selected.clear()
+				if current_board[idx] == 0: multi_selected.append(idx)
+				grid_overlay.queue_redraw()
+		else: is_dragging = false
+	elif event is InputEventMouseMotion and is_dragging:
+		var idx: int = _get_cell_at_pos(event.position)
+		if idx != -1 and current_board[idx] == 0 and not multi_selected.has(idx):
+			multi_selected.append(idx); selected_cell = idx
+			if multi_selected.size() > 1: drag_moved = true; last_cell_idx = -1
+			_refresh_grid(); grid_overlay.queue_redraw()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if settings_popup.visible: _clean_screen_state(); settings_popup.visible = false; _refresh_all()
+		elif not end_game_popup.visible: _refresh_all(); settings_popup.visible = true
+		else: _save_state(); get_tree().quit()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_game_active: is_paused = true; _save_state()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		is_paused = false
+
+func start_new_game(diff: String, is_daily: bool = false) -> void:
+	current_difficulty = "Daily" if is_daily else diff
+	var gd: String = "Hard" if is_daily else diff
+	var data: Dictionary = puzzle_bank[gd].pop_front() if (puzzle_bank.has(gd) and puzzle_bank[gd].size() > 0) else SudokuGenerator.generate_puzzle(gd)
+	_save_bank()
+	var p: Array[int] = []; var s: Array[int] = []
+	for v in data["puzzle"]: p.append(int(v))
+	for v in data["solution"]: s.append(int(v))
+	hints_remaining = (3 if gd == "Easy" else 1) + bonus_hints
+	bonus_hints = 0
+	_load_board(p, s)
+	_refill_bank()
+
+func _load_board(p: Array[int], s: Array[int]) -> void:
+	initial_puzzle = p.duplicate(); solution_board = s.duplicate(); current_board = p.duplicate()
+	selected_cell = -1; multi_selected.clear(); flash_cells.clear()
+	highlighted_number = 0; locked_number = 0; last_cell_idx = -1
+	notes_mode = false; mistakes = 0; score = 0; elapsed_time = 0.0
+	is_game_active = true; is_paused = false; is_auto_completing = false; undo_stack.clear()
+	_clear_status(); end_game_popup.visible = false
+	for i in range(81): cells[i].setup(i, current_board[i], current_board[i] != 0)
+	_refresh_all(); _stabilize_layout(); _save_state()
+
+func _fill_cell_candidates(idx: int) -> void:
+	if idx < 0 or idx >= 81 or current_board[idx] != 0: return
+	_push_undo()
+	var has_any: bool = false
+	for n in range(9):
+		if cells[idx].notes[n]: has_any = true; break
+	cells[idx].clear_cell()
+	if not has_any:
+		var r: int = int(idx / 9); var c: int = idx % 9
+		for num in range(1, 10):
+			if SudokuGenerator.is_safe(current_board, r, c, num): cells[idx].toggle_note(num)
+	_refresh_grid(); _mark_dirty()
+
+func _apply_multi_notes(num: int) -> void:
+	if num < 1 or num > 9 or multi_selected.size() <= 1: return
+	_push_undo()
+	var any_missing: bool = false
+	for m in multi_selected:
+		if current_board[m] == 0 and not cells[m].notes[num - 1]: any_missing = true; break
+	for m in multi_selected:
+		if current_board[m] == 0:
+			if any_missing and not cells[m].notes[num - 1]: cells[m].toggle_note(num)
+			elif not any_missing and cells[m].notes[num - 1]: cells[m].toggle_note(num)
+	highlighted_number = num
+	if locked_number != 0: locked_number = num
+	_refresh_grid(); _refresh_numpad(); _mark_dirty()
+
+func _on_notes_btn() -> void:
+	if not is_game_active or is_auto_completing: return
+	if multi_selected.size() > 1 and highlighted_number >= 1 and highlighted_number <= 9:
+		_apply_multi_notes(highlighted_number); return
+	notes_mode = not notes_mode
+	_refresh_tools()
+
+func _on_cell_clicked(idx: int) -> void:
+	if not is_game_active or is_auto_completing: return
+	if drag_moved: drag_moved = false; return
+	_clear_status(); multi_selected.clear(); grid_overlay.queue_redraw()
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	if current_board[idx] == 0 and last_cell_idx == idx and (now - last_cell_time) <= 0.45:
+		last_cell_idx = -1; selected_cell = idx; _fill_cell_candidates(idx); return
+	last_cell_idx = idx; last_cell_time = now; selected_cell = idx
+	if current_board[idx] != 0 and not cells[idx].is_error:
+		var clicked_val: int = current_board[idx]
+		highlighted_number = clicked_val
+		if locked_number != 0:
+			locked_number = clicked_val
+			_check_complete(clicked_val)
+	elif locked_number != 0:
+		_apply_num(idx, locked_number); return
+	_refresh_grid(); _refresh_numpad()
+
+func _on_num_pressed(num: int) -> void:
+	if not is_game_active or is_auto_completing: return
+	_clear_status()
+	if multi_selected.size() > 1: last_num_idx = 0; _apply_multi_notes(num); return
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	if last_num_idx == num and (now - last_num_time) <= 0.45:
+		locked_number = 0 if locked_number == num else num; highlighted_number = num; last_num_idx = 0
+		_refresh_grid(); _refresh_numpad(); return
+	last_num_idx = num; last_num_time = now
+	if locked_number == num: locked_number = 0; _refresh_numpad(); return
+	elif locked_number != 0: locked_number = num; highlighted_number = num; _refresh_grid(); _refresh_numpad(); return
+	if highlighted_number != num: selected_cell = -1; multi_selected.clear(); grid_overlay.queue_redraw()
+	highlighted_number = num
+	if selected_cell != -1 and not cells[selected_cell].is_given and (current_board[selected_cell] == 0 or cells[selected_cell].is_error):
+		_apply_num(selected_cell, num); return
+	_refresh_grid(); _refresh_numpad()
+
+func _has_conflict(idx: int, num: int) -> bool:
+	var r: int = int(idx / 9); var c: int = idx % 9; var hit: bool = false
+	for i in range(81):
+		if current_board[i] == num and not cells[i].is_error:
+			if int(i / 9) == r or (i % 9) == c or (int(i / 27) == int(r / 3) and int((i % 9) / 3) == int(c / 3)):
+				flash_cells[i] = 0.45; hit = true
+	if hit: Input.vibrate_handheld(35); _refresh_grid()
+	return hit
+
+func _apply_num(idx: int, num: int) -> void:
+	if cells[idx].is_given: return
+	if notes_mode:
+		if current_board[idx] == 0 and not _has_conflict(idx, num):
+			_push_undo(); cells[idx].toggle_note(num); _refresh_grid(); _mark_dirty()
+		return
+	_push_undo(); current_board[idx] = num
+	if num == solution_board[idx]:
+		cells[idx].set_value(num, false)
+		var ir: int = int(idx / 9); var ic: int = idx % 9
+		for i in range(81):
+			if current_board[i] == 0 and cells[i].notes[num - 1] and (int(i / 9) == ir or (i % 9) == ic or (int(i / 27) == int(ir / 3) and int((i % 9) / 3) == int(ic / 3))):
+				cells[i].toggle_note(num)
+		score += 50; highlighted_number = num; _check_complete(num)
+		if not _check_win(): _try_auto_complete()
+	else:
+		cells[idx].set_value(num, true); mistakes += 1; score = max(0, score - 25); Input.vibrate_handheld(40)
+		var mx: int = _max_err()
+		if mx > 0 and mistakes >= mx:
+			is_game_active = false; end_game_title.text = _tr("lose")
+			end_game_stats.text = _tr("stats") % [timer_label.text, score, "%d/%d" % [mistakes, mx]]
+			btn_extra_chance.visible = true; btn_extra_chance.text = _tr("extra"); end_game_popup.visible = true
+	_refresh_all(); _mark_dirty()
+
+func _try_auto_complete() -> void:
+	if is_auto_completing or not is_game_active: return
+	var empty_cnt: int = 0
+	for i in range(81):
+		if cells[i].is_error: return
+		if current_board[i] == 0: empty_cnt += 1
+	if empty_cnt == 0 or empty_cnt > 16: return
+	var sim: Array[int] = current_board.duplicate()
+	var order: Array[int] = []
+	while order.size() < empty_cnt:
+		var found: int = -1
+		for i in range(81):
+			if sim[i] == 0:
+				var cands: int = 0
+				for num in range(1, 10):
+					if SudokuGenerator.is_safe(sim, int(i / 9), i % 9, num): cands += 1
+				if cands == 1: found = i; break
+		if found == -1: return
+		sim[found] = solution_board[found]
+		order.append(found)
+	is_auto_completing = true
+	for idx in order:
+		if not is_inside_tree() or not is_game_active: is_auto_completing = false; return
+		await get_tree().create_timer(0.08).timeout
+		var val: int = solution_board[idx]
+		current_board[idx] = val; selected_cell = idx; highlighted_number = val
+		cells[idx].set_value(val, false); score += 50
+		_refresh_all()
+	is_auto_completing = false
+	_check_win()
+
+func _check_complete(num: int) -> void:
+	var cnt: int = 0
+	for i in range(81):
+		if current_board[i] == num and not cells[i].is_error: cnt += 1
+	if cnt >= 9:
+		for off in range(1, 10):
+			var cand: int = ((num - 1 + off) % 9) + 1; var c2: int = 0
+			for i in range(81):
+				if current_board[i] == cand and not cells[i].is_error: c2 += 1
+			if c2 < 9:
+				highlighted_number = cand
+				if locked_number == num: locked_number = cand
+				return
+		highlighted_number = 0
+		if locked_number == num: locked_number = 0
+
+func _on_undo() -> void:
+	if not is_game_active or is_auto_completing or undo_stack.is_empty(): return
+	_clear_status()
+	var snap: Dictionary = undo_stack.pop_back()
+	for i in range(81):
+		current_board[i] = int(snap["b"][i])
+		if not cells[i].is_given:
+			cells[i].clear_cell()
+			if current_board[i] != 0: cells[i].set_value(current_board[i], bool(snap["e"][i]))
+			else:
+				for n in range(9):
+					if bool(snap["n"][i][n]): cells[i].toggle_note(n + 1)
+	_refresh_all(); _mark_dirty()
+
+func _push_undo() -> void:
+	var n_cp: Array = []; var e_cp: Array[bool] = []
+	for i in range(81): n_cp.append(cells[i].notes.duplicate()); e_cp.append(cells[i].is_error)
+	undo_stack.append({"b": current_board.duplicate(), "n": n_cp, "e": e_cp})
+	if undo_stack.size() > 30: undo_stack.pop_front()
+
+func _on_erase() -> void:
+	if not is_game_active or is_auto_completing: return
+	_clear_status()
+	if multi_selected.size() > 1:
+		_push_undo()
+		for m in multi_selected:
+			if not cells[m].is_given: current_board[m] = 0; cells[m].clear_cell()
+		_refresh_all(); _mark_dirty(); return
+	if selected_cell != -1 and not cells[selected_cell].is_given:
+		_push_undo(); current_board[selected_cell] = 0; cells[selected_cell].clear_cell()
+		_refresh_all(); _mark_dirty()
+
+func _on_auto_notes() -> void:
+	if not is_game_active or is_auto_completing: return
+	_clear_status()
+	if free_auto_notes > 0: free_auto_notes -= 1
+	_push_undo()
+	for i in range(81):
+		if current_board[i] == 0:
+			cells[i].clear_cell()
+			for num in range(1, 10):
+				if SudokuGenerator.is_safe(current_board, int(i / 9), i % 9, num): cells[i].toggle_note(num)
+	_refresh_grid(); _refresh_tools(); _mark_dirty()
+
+func _on_clean_notes() -> void:
+	if not is_game_active or is_auto_completing: return
+	if free_clean_notes > 0: free_clean_notes -= 1
+	_push_undo()
+	var removed: int = 0
+	var any_notes_present: bool = false
+	for i in range(81):
+		if not cells[i].is_given and cells[i].is_error:
+			current_board[i] = 0
+			cells[i].clear_cell()
+			removed += 1
+		elif current_board[i] == 0:
+			for n in range(9):
+				if cells[i].notes[n]:
+					any_notes_present = true
+					if not SudokuGenerator.is_safe(current_board, int(i / 9), i % 9, n + 1):
+						cells[i].toggle_note(n + 1)
+						removed += 1
+	if not any_notes_present:
+		for i in range(81):
+			if current_board[i] == 0:
+				for num in range(1, 10):
+					if SudokuGenerator.is_safe(current_board, int(i / 9), i % 9, num):
+						cells[i].toggle_note(num)
+	var changed: bool = true
+	while changed:
+		changed = false
+		for box in range(9):
+			var br: int = int(box / 3) * 3
+			var bc: int = (box % 3) * 3
+			for num in range(1, 10):
+				var rows_hit: Array[int] = []
+				var cols_hit: Array[int] = []
+				for r in range(br, br + 3):
+					for c in range(bc, bc + 3):
+						var idx: int = r * 9 + c
+						if current_board[idx] == 0 and cells[idx].notes[num - 1]:
+							if not rows_hit.has(r): rows_hit.append(r)
+							if not cols_hit.has(c): cols_hit.append(c)
+				if rows_hit.size() == 1:
+					var tr: int = rows_hit[0]
+					for c in range(9):
+						if c < bc or c >= bc + 3:
+							var tidx: int = tr * 9 + c
+							if current_board[tidx] == 0 and cells[tidx].notes[num - 1]:
+								cells[tidx].toggle_note(num); removed += 1; changed = true
+				if cols_hit.size() == 1:
+					var tc: int = cols_hit[0]
+					for r in range(9):
+						if r < br or r >= br + 3:
+							var tidx: int = r * 9 + tc
+							if current_board[tidx] == 0 and cells[tidx].notes[num - 1]:
+								cells[tidx].toggle_note(num); removed += 1; changed = true
+		var houses: Array = []
+		for r in range(9):
+			var h: Array[int] = []
+			for c in range(9): h.append(r * 9 + c)
+			houses.append(h)
+		for c in range(9):
+			var h: Array[int] = []
+			for r in range(9): h.append(r * 9 + c)
+			houses.append(h)
+		for box in range(9):
+			var h: Array[int] = []
+			var br: int = int(box / 3) * 3
+			var bc: int = (box % 3) * 3
+			for r in range(br, br + 3):
+				for c in range(bc, bc + 3): h.append(r * 9 + c)
+			houses.append(h)
+		for h in houses:
+			var pairs: Dictionary = {}
+			for idx in h:
+				if current_board[idx] == 0:
+					var cand: Array[int] = []
+					for n in range(9):
+						if cells[idx].notes[n]: cand.append(n + 1)
+					if cand.size() == 2:
+						var key: String = "%d_%d" % [cand[0], cand[1]]
+						if not pairs.has(key): pairs[key] = []
+						pairs[key].append(idx)
+			for key in pairs.keys():
+				if pairs[key].size() == 2:
+					var parts: PackedStringArray = key.split("_")
+					var n1: int = int(parts[0])
+					var n2: int = int(parts[1])
+					for idx in h:
+						if current_board[idx] == 0 and not pairs[key].has(idx):
+							if cells[idx].notes[n1 - 1]:
+								cells[idx].toggle_note(n1); removed += 1; changed = true
+							if cells[idx].notes[n2 - 1]:
+								cells[idx].toggle_note(n2); removed += 1; changed = true
+	_set_status((_tr("clean_msg") % removed) if removed > 0 else _tr("clean_ok"), 3.0)
+	_refresh_all()
+	if not _check_win(): _try_auto_complete()
+	_mark_dirty()
+
+func _on_hint() -> void:
+	if not is_game_active or is_auto_completing or hints_remaining <= 0: return
+	var idx: int = selected_cell
+	if idx == -1 or (current_board[idx] != 0 and not cells[idx].is_error):
+		idx = -1
+		for i in range(81):
+			if current_board[i] == 0 or cells[i].is_error: idx = i; break
+	if idx == -1: return
+	_push_undo(); hints_remaining -= 1
+	var val: int = solution_board[idx]
+	selected_cell = idx; current_board[idx] = val; cells[idx].set_value(val, false); highlighted_number = val
+	if locked_number != 0: locked_number = val
+	_set_status(_tr("hint_msg") % [val, int(idx / 9) + 1, (idx % 9) + 1], 3.5)
+	_check_complete(val); _refresh_all()
+	if not _check_win(): _try_auto_complete()
+	_mark_dirty()
+
+func _on_extra_chance() -> void:
+	mistakes = max(0, mistakes - 1)
+	for i in range(81):
+		if cells[i].is_error: current_board[i] = 0; cells[i].clear_cell()
+	selected_cell = -1
+	for i in range(81):
+		if current_board[i] != 0 and not cells[i].is_error: selected_cell = i; highlighted_number = current_board[i]; break
+	is_game_active = true; end_game_popup.visible = false; _refresh_all(); _save_state()
+
+func _check_win() -> bool:
+	if current_board.has(0): return false
+	for i in range(81):
+		if cells[i].is_error or current_board[i] != solution_board[i]: return false
+	is_game_active = false
+	var got_bonus: bool = false
+	if current_difficulty == "Expert" and elapsed_time < 300.0:
+		bonus_hints += 1; got_bonus = true
+	var mx: int = _max_err()
+	end_game_title.text = _tr("win")
+	end_game_stats.text = (_tr("stats") % [timer_label.text, score, ("%d/∞" % mistakes) if mx < 0 else ("%d/%d" % [mistakes, mx])]) + (_tr("exp_bonus") if got_bonus else "")
+	btn_extra_chance.visible = false; end_game_popup.visible = true; _save_state()
+	return true
+
+func _max_err() -> int:
+	return [5 if current_difficulty == "Easy" else 3, 3, 5, -1][mistake_limit_mode]
+
+func _refresh_all() -> void:
+	var t: Dictionary = THEMES[current_theme]
+	background.color = t["bg"]
+	var mx: int = _max_err()
+	mistakes_label.text = _tr("mistakes") % (("%d/∞" % mistakes) if mx < 0 else ("%d/%d" % [mistakes, mx]))
+	difficulty_label.text = "%s (%s)" % [_tr(current_difficulty), _date_str()]
+	score_label.text = _tr("score") % score
+	for lbl in [mistakes_label, difficulty_label, score_label, timer_label]: lbl.add_theme_color_override("font_color", t["given"])
+	shared_pill_sb.bg_color = t["pill"]; shared_badge_sb.bg_color = t["badge"]
+	settings_title.text = _tr("settings"); btn_theme.text = _tr("theme_" + str(current_theme))
+	btn_sound.text = _tr("sound_" + ("1" if sound_enabled else "0")); btn_language.text = _tr("lang_btn")
+	btn_mistake_limit.text = _tr("err_" + str(mistake_limit_mode)); btn_mistake_limit.disabled = is_game_active
+	btn_mistake_limit.add_theme_color_override("font_disabled_color", Color("#94A3B8"))
+	btn_new_game.text = _tr("new_game"); btn_restart_puzzle.text = _tr("restart"); btn_save_exit.text = _tr("save_exit"); btn_close_settings.text = _tr("close")
+	btn_diff_easy.text = _tr("Easy"); btn_diff_medium.text = _tr("Medium"); btn_diff_hard.text = _tr("Hard"); btn_diff_expert.text = _tr("Expert")
+	_refresh_grid(); _refresh_tools(); _refresh_numpad(); _apply_fonts(); grid_overlay.queue_redraw()
+
+func _refresh_grid() -> void:
+	var t: Dictionary = THEMES[current_theme]
+	shared_badge_sb.bg_color = t["badge"]
+	var sr: int = int(selected_cell / 9) if selected_cell != -1 else -1
+	var sc: int = selected_cell % 9 if selected_cell != -1 else -1
+	for i in range(81):
+		var r: int = int(i / 9); var c: int = i % 9
+		var bg: Color = t["flash"] if flash_cells.has(i) else (t["sel"] if i == selected_cell else (t["same"] if (highlighted_number != 0 and current_board[i] == highlighted_number and not cells[i].is_error) else (t["rel"] if (selected_cell != -1 and (r == sr or c == sc or (int(r / 3) == int(sr / 3) and int(c / 3) == int(sc / 3)))) else t["cell"])))
+		var tc: Color = t["err"] if cells[i].is_error else (t["given"] if cells[i].is_given else t["user"])
+		cells[i].apply_visuals(bg, tc, t["note"], Color.TRANSPARENT, 0, 0, 0, 0)
+		if current_board[i] == 0:
+			var n_arr: Array[Label] = cell_note_labels[i]
+			for n in range(n_arr.size()):
+				var ch: Label = n_arr[n]
+				if highlighted_number != 0 and (n + 1) == highlighted_number and cells[i].notes[n]:
+					ch.add_theme_stylebox_override("normal", shared_badge_sb); ch.add_theme_color_override("font_color", t["note_hi"])
+				else:
+					if ch.has_theme_stylebox_override("normal"): ch.remove_theme_stylebox_override("normal")
+					ch.add_theme_color_override("font_color", t["note"])
+
+func _refresh_tools() -> void:
+	btn_undo.text = _tr("undo"); btn_erase.text = _tr("erase"); btn_notes.text = _tr("notes"); btn_hint.text = _tr("hint") % hints_remaining
+	btn_auto_notes.text = (_tr("auto_f") % free_auto_notes) if free_auto_notes > 0 else _tr("auto_a")
+	btn_clean_notes.text = (_tr("clean_f") % free_clean_notes) if free_clean_notes > 0 else _tr("clean_a")
+	for b in [btn_undo, btn_erase, btn_notes, btn_hint, btn_auto_notes, btn_clean_notes]:
+		var col: Color = Color("#FACC15") if (b == btn_notes and notes_mode) else Color("#FFFFFF")
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, col)
+
+func _refresh_numpad() -> void:
+	var t: Dictionary = THEMES[current_theme]
+	var cnt: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for i in range(81):
+		if current_board[i] >= 1 and current_board[i] <= 9 and not cells[i].is_error: cnt[current_board[i] - 1] += 1
+	if status_msg != "":
+		active_num_label.text = status_msg
+		active_num_label.add_theme_color_override("font_color", t["user"])
+	elif highlighted_number >= 1 and highlighted_number <= 9:
+		active_num_label.text = _tr("act") % [highlighted_number, max(0, 9 - cnt[highlighted_number - 1])]
+		active_num_label.add_theme_color_override("font_color", t["user"])
+	else:
+		active_num_label.text = _tr("no_act")
+		active_num_label.add_theme_color_override("font_color", t["given"])
+	for i in range(9):
+		var num: int = i + 1; var rem: int = max(0, 9 - cnt[i]); var b: Button = num_buttons[i]
+		b.disabled = (rem == 0); num_rem_labels[i].visible = (rem > 0)
+		if rem == 0: b.text = ""; continue
+		num_rem_labels[i].text = str(rem); b.text = ("[%d]" % num) if locked_number == num else str(num)
+		var col: Color = Color("#FACC15") if locked_number == num else (Color("#38BDF8") if highlighted_number == num else Color("#FFFFFF"))
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(k, col)
+		num_rem_labels[i].add_theme_color_override("font_color", col if col != Color("#FFFFFF") else Color("#CBD5E1"))
+
+func _apply_fonts() -> void:
+	for c in cells: c.set_font_sizes(44 + font_scale_offset, 18 + int(font_scale_offset * 0.4))
+	for b in num_buttons: b.add_theme_font_size_override("font_size", 36 + font_scale_offset)
+
+func _date_str() -> String:
+	var dt: Dictionary = Time.get_date_dict_from_system()
+	var m: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%d %s %d" % [int(dt.get("day", 1)), m[clamp(int(dt.get("month", 1)) - 1, 0, 11)], int(dt.get("year", 2026))]
+
+func _tr(k: String) -> String:
+	return str(LANG_DATA.get(current_lang, LANG_DATA["en"]).get(k, k))
+
+func _refill_bank() -> void:
+	bank_queue.clear()
+	for d in ["Easy", "Medium", "Hard", "Expert"]:
+		for _i in range(max(0, BANK_TARGET - puzzle_bank.get(d, []).size())): bank_queue.append(d)
+
+func _save_bank() -> void:
+	var f: FileAccess = FileAccess.open_encrypted_with_pass(BANK_PATH, FileAccess.WRITE, ENCRYPT_KEY)
+	if f: f.store_var(puzzle_bank); f.close()
+
+func _load_bank() -> void:
+	if FileAccess.file_exists(BANK_PATH):
+		var f: FileAccess = FileAccess.open_encrypted_with_pass(BANK_PATH, FileAccess.READ, ENCRYPT_KEY)
+		if f:
+			var d: Variant = f.get_var(); f.close()
+			if d is Dictionary: puzzle_bank = d
+
+func _save_state() -> void:
+	save_dirty = false
+	var nd: Array = []; var ed: Array[bool] = []
+	for i in range(81): nd.append(cells[i].notes.duplicate()); ed.append(cells[i].is_error)
+	var f: FileAccess = FileAccess.open_encrypted_with_pass(SAVE_PATH, FileAccess.WRITE, ENCRYPT_KEY)
+	if f:
+		f.store_var({"t": current_theme, "l": current_lang, "s": sound_enabled, "fo": font_scale_offset, "lm": mistake_limit_mode, "d": current_difficulty, "in": initial_puzzle, "so": solution_board, "cu": current_board, "no": nd, "er": ed, "mi": mistakes, "sc": score, "ti": elapsed_time, "ac": is_game_active, "hi": hints_remaining, "bh": bonus_hints, "fa": free_auto_notes, "fc": free_clean_notes})
+		f.close()
+
+func _load_state() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH): return false
+	var f: FileAccess = FileAccess.open_encrypted_with_pass(SAVE_PATH, FileAccess.READ, ENCRYPT_KEY)
+	if not f: return false
+	var d: Variant = f.get_var(); f.close()
+	if not (d is Dictionary) or not d.has("in") or d["in"].size() != 81: return false
+	current_theme = int(d.get("t", 0)); current_lang = str(d.get("l", "ar")); sound_enabled = bool(d.get("s", true))
+	font_scale_offset = int(d.get("fo", 0)); mistake_limit_mode = int(d.get("lm", 0)); current_difficulty = str(d.get("d", "Easy"))
+	mistakes = int(d.get("mi", 0)); score = int(d.get("sc", 0)); elapsed_time = float(d.get("ti", 0.0))
+	is_game_active = bool(d.get("ac", true)); hints_remaining = int(d.get("hi", 3)); bonus_hints = int(d.get("bh", 0))
+	free_auto_notes = int(d.get("fa", 3)); free_clean_notes = int(d.get("fc", 3))
+	initial_puzzle.clear(); solution_board.clear(); current_board.clear()
+	for i in range(81):
+		initial_puzzle.append(int(d["in"][i])); solution_board.append(int(d["so"][i])); current_board.append(int(d["cu"][i]))
+		cells[i].setup(i, initial_puzzle[i], initial_puzzle[i] != 0)
+		if initial_puzzle[i] == 0:
+			if current_board[i] != 0: cells[i].set_value(current_board[i], bool(d["er"][i]))
+			else:
+				for n in range(9):
+					if bool(d["no"][i][n]): cells[i].toggle_note(n + 1)
+	return is_game_active

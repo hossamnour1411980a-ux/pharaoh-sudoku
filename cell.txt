@@ -1,0 +1,101 @@
+extends PanelContainer
+
+signal cell_clicked(index: int)
+
+@onready var number_label: Label = $NumberLabel
+@onready var notes_grid: GridContainer = $NotesGrid
+
+var cell_index: int = 0
+var is_given: bool = false
+var current_value: int = 0
+var is_error: bool = false
+var notes: Array[bool] = [false, false, false, false, false, false, false, false, false]
+var style_box: StyleBoxFlat
+
+func _ready() -> void:
+	# إنشاء نسخة مستقلة من النمط لكل خلية حتى لا يتغير لون الـ 81 خلية معاً
+	var base_style = get_theme_stylebox("panel")
+	if base_style is StyleBoxFlat:
+		style_box = base_style.duplicate()
+		add_theme_stylebox_override("panel", style_box)
+	
+	# تفعيل استقبال اللمس والنقر
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	number_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notes_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for note in notes_grid.get_children():
+		if note is Control:
+			note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	
+	update_display()
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		cell_clicked.emit(cell_index)
+
+func setup(index: int, value: int, given: bool) -> void:
+	cell_index = index
+	current_value = value
+	is_given = given
+	is_error = false
+	notes = [false, false, false, false, false, false, false, false, false]
+	update_display()
+
+func set_value(value: int, error: bool = false) -> void:
+	if is_given:
+		return
+	current_value = value
+	is_error = error
+	if value != 0:
+		notes = [false, false, false, false, false, false, false, false, false]
+	update_display()
+
+func toggle_note(num: int) -> void:
+	if is_given or current_value != 0 or num < 1 or num > 9:
+		return
+	notes[num - 1] = !notes[num - 1]
+	update_display()
+
+func clear_cell() -> void:
+	if is_given:
+		return
+	current_value = 0
+	is_error = false
+	notes = [false, false, false, false, false, false, false, false, false]
+	update_display()
+
+func update_display() -> void:
+	if not is_node_ready():
+		return
+	if current_value != 0:
+		# إضافة علامة تنبيه بصرية بجانب الرقم الخاطئ لدعم مصابي عمى الألوان
+		number_label.text = ("!" + str(current_value)) if is_error else str(current_value)
+		number_label.visible = true
+		notes_grid.visible = false
+	else:
+		number_label.visible = false
+		notes_grid.visible = true
+		var children = notes_grid.get_children()
+		for i in range(9):
+			if i < children.size() and children[i] is Label:
+				children[i].text = str(i + 1) if notes[i] else ""
+
+func apply_visuals(bg_color: Color, text_color: Color, note_color: Color, border_color: Color, b_left: int, b_top: int, b_right: int, b_bottom: int) -> void:
+	if style_box:
+		style_box.bg_color = bg_color
+		style_box.border_color = border_color
+		style_box.border_width_left = b_left
+		style_box.border_width_top = b_top
+		style_box.border_width_right = b_right
+		style_box.border_width_bottom = b_bottom
+	
+	number_label.add_theme_color_override("font_color", text_color)
+	for child in notes_grid.get_children():
+		if child is Label:
+			child.add_theme_color_override("font_color", note_color)
+
+func set_font_sizes(main_size: int, note_size: int) -> void:
+	number_label.add_theme_font_size_override("font_size", main_size)
+	for child in notes_grid.get_children():
+		if child is Label:
+			child.add_theme_font_size_override("font_size", note_size)

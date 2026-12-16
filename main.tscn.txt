@@ -1,0 +1,463 @@
+[gd_scene format=3 uid="uid://b1ptjlyw1pmuc"]
+
+[ext_resource type="Script" uid="uid://w2s0l0dioc64" path="res://main.gd" id="1_h2yge"]
+[ext_resource type="FontFile" uid="uid://dl1mtbaomofa4" path="res://fonts/Roboto-Bold.ttf" id="1_ig7tw"]
+[ext_resource type="StyleBox" uid="uid://bix4sl2uflfi2" path="res://round_btn.tres" id="2_0xm2m"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rymuk"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+
+[node name="Main" type="Control" unique_id=747717108]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_h2yge")
+
+[node name="Background" type="ColorRect" parent="." unique_id=800099301]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SafeMargin" type="MarginContainer" parent="." unique_id=149261017]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 20
+
+[node name="MainLayout" type="VBoxContainer" parent="SafeMargin" unique_id=1692877250]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="HBoxContainer" parent="SafeMargin/MainLayout" unique_id=383184663]
+layout_mode = 2
+
+[node name="MistakesLabel" type="Label" parent="SafeMargin/MainLayout/TopBar" unique_id=1158134353]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.050980393, 0.105882354, 0.16470589, 1)
+theme_override_font_sizes/font_size = 28
+text = "0/5
+"
+
+[node name="Spacer" type="Control" parent="SafeMargin/MainLayout/TopBar" unique_id=616627167]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnFontDown" type="Button" parent="SafeMargin/MainLayout/TopBar" unique_id=1322694936]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 28
+text = "-A"
+
+[node name="BtnFontUp" type="Button" parent="SafeMargin/MainLayout/TopBar" unique_id=1111431174]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 28
+text = "+A"
+
+[node name="BtnSettings" type="Button" parent="SafeMargin/MainLayout/TopBar" unique_id=1479986904]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 28
+text = "⚙"
+
+[node name="InfoBar" type="HBoxContainer" parent="SafeMargin/MainLayout" unique_id=534967559]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DifficultyLabel" type="Label" parent="SafeMargin/MainLayout/InfoBar" unique_id=514091553]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.050980393, 0.105882354, 0.16470589, 1)
+theme_override_font_sizes/font_size = 28
+text = "Easy
+"
+
+[node name="Spacer2" type="Control" parent="SafeMargin/MainLayout/InfoBar" unique_id=1295368611]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TimerLabel" type="Label" parent="SafeMargin/MainLayout/InfoBar" unique_id=1863042282]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.050980393, 0.105882354, 0.16470589, 1)
+theme_override_font_sizes/font_size = 28
+text = "00:00
+"
+
+[node name="BoardContainer" type="AspectRatioContainer" parent="SafeMargin/MainLayout" unique_id=17769322]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SudokuGrid" type="GridContainer" parent="SafeMargin/MainLayout/BoardContainer" unique_id=810534077]
+layout_mode = 2
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 0
+columns = 9
+
+[node name="ToolsBar" type="HBoxContainer" parent="SafeMargin/MainLayout" unique_id=78726757]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BtnUndo" type="Button" parent="SafeMargin/MainLayout/ToolsBar" unique_id=625767586]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Undo"
+
+[node name="BtnErase" type="Button" parent="SafeMargin/MainLayout/ToolsBar" unique_id=1000211242]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Erase"
+
+[node name="BtnNotes" type="Button" parent="SafeMargin/MainLayout/ToolsBar" unique_id=617884547]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Notes"
+
+[node name="BtnHint" type="Button" parent="SafeMargin/MainLayout/ToolsBar" unique_id=2133491180]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Hint"
+
+[node name="NumPad" type="HBoxContainer" parent="SafeMargin/MainLayout" unique_id=382105243]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnNum1" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=2014960633]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+text = "1"
+
+[node name="BtnNum2" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=1548924282]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "2"
+
+[node name="BtnNum3" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=1772074434]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "3"
+
+[node name="BtnNum4" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=199174058]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "4"
+
+[node name="BtnNum5" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=1898868089]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "5"
+
+[node name="BtnNum6" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=1360923930]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "6"
+
+[node name="BtnNum7" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=2132731362]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "7"
+
+[node name="BtnNum8" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=1583738320]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "8"
+
+[node name="BtnNum9" type="Button" parent="SafeMargin/MainLayout/NumPad" unique_id=745691005]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 34
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "9"
+
+[node name="SettingsPopup" type="ColorRect" parent="." unique_id=1301625363]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="SettingsBox" type="PanelContainer" parent="SettingsPopup" unique_id=1147274089]
+custom_minimum_size = Vector2(560, 650)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rymuk")
+
+[node name="MarginContainer" type="MarginContainer" parent="SettingsPopup/SettingsBox" unique_id=435664426]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="SettingsList" type="VBoxContainer" parent="SettingsPopup/SettingsBox/MarginContainer" unique_id=1844358021]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="SettingsTitle" type="Label" parent="SettingsPopup/SettingsBox/MarginContainer/SettingsList" unique_id=1498887093]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11764706, 0.22745098, 0.37254903, 1)
+theme_override_font_sizes/font_size = 34
+text = "Settings
+"
+horizontal_alignment = 1
+
+[node name="BtnTheme" type="Button" parent="SettingsPopup/SettingsBox/MarginContainer/SettingsList" unique_id=1645043472]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Theme: Daylight
+"
+
+[node name="BtnSound" type="Button" parent="SettingsPopup/SettingsBox/MarginContainer/SettingsList" unique_id=1090519004]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Sound: On
+"
+
+[node name="BtnLanguage" type="Button" parent="SettingsPopup/SettingsBox/MarginContainer/SettingsList" unique_id=1763217085]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Language: English
+"
+
+[node name="BtnNewGame" type="Button" parent="SettingsPopup/SettingsBox/MarginContainer/SettingsList" unique_id=940954550]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "New Game
+"
+
+[node name="BtnCloseSettings" type="Button" parent="SettingsPopup/SettingsBox/MarginContainer/SettingsList" unique_id=2121231540]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Close
+"
+
+[node name="EndGamePopup" type="ColorRect" parent="." unique_id=649844892]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="EndGameBox" type="PanelContainer" parent="EndGamePopup" unique_id=1739088192]
+custom_minimum_size = Vector2(560, 650)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rymuk")
+
+[node name="MarginContainer" type="MarginContainer" parent="EndGamePopup/EndGameBox" unique_id=611473028]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 28
+
+[node name="EndGameList" type="VBoxContainer" parent="EndGamePopup/EndGameBox/MarginContainer" unique_id=1994398332]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="EndGameTitle" type="Label" parent="EndGamePopup/EndGameBox/MarginContainer/EndGameList" unique_id=1679002385]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11764706, 0.22745098, 0.37254903, 1)
+theme_override_font_sizes/font_size = 34
+text = "Level Complete!
+
+"
+horizontal_alignment = 1
+
+[node name="EndGameStats" type="Label" parent="EndGamePopup/EndGameBox/MarginContainer/EndGameList" unique_id=516629506]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.25490198, 0.33333334, 1)
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+text = "Time: 00:00 | Mistakes: 0/5
+"
+horizontal_alignment = 1
+
+[node name="BtnDiffEasy" type="Button" parent="EndGamePopup/EndGameBox/MarginContainer/EndGameList" unique_id=1731327653]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Easy
+
+"
+
+[node name="BtnDiffMedium" type="Button" parent="EndGamePopup/EndGameBox/MarginContainer/EndGameList" unique_id=381692190]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Medium
+"
+
+[node name="BtnDiffHard" type="Button" parent="EndGamePopup/EndGameBox/MarginContainer/EndGameList" unique_id=1789997572]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Hard
+"
+
+[node name="BtnDiffExpert" type="Button" parent="EndGamePopup/EndGameBox/MarginContainer/EndGameList" unique_id=2093074755]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("1_ig7tw")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = ExtResource("2_0xm2m")
+theme_override_styles/pressed = ExtResource("2_0xm2m")
+theme_override_styles/hover = ExtResource("2_0xm2m")
+text = "Expert
+
+"
